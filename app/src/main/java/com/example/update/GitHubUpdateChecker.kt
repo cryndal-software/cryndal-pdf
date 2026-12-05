@@ -9,44 +9,12 @@
 package com.example.update
 
 import com.example.BuildConfig
-import com.squareup.moshi.Json
-import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import retrofit2.HttpException
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
-import retrofit2.http.GET
-import retrofit2.http.Headers
-import java.util.concurrent.TimeUnit
-
-@JsonClass(generateAdapter = true)
-data class GitHubReleaseAsset(
-    @Json(name = "name") val name: String = "",
-    @Json(name = "browser_download_url") val browserDownloadUrl: String = ""
-)
-
-@JsonClass(generateAdapter = true)
-data class GitHubReleaseResponse(
-    @Json(name = "tag_name") val tagName: String = "",
-    @Json(name = "name") val name: String? = null,
-    @Json(name = "body") val body: String? = null,
-    @Json(name = "html_url") val htmlUrl: String = "",
-    @Json(name = "published_at") val publishedAt: String? = null,
-    @Json(name = "assets") val assets: List<GitHubReleaseAsset> = emptyList()
-)
-
-interface GitHubReleasesApi {
-    @Headers(
-        "Accept: application/vnd.github+json",
-        "User-Agent: Cryndal-PDF-Android"
-    )
-    @GET("repos/cryndal-software/cryndal-pdf/releases/latest")
-    suspend fun getLatestRelease(): GitHubReleaseResponse
-}
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 sealed class UpdateCheckResult {
     data object Idle : UpdateCheckResult()
@@ -64,58 +32,112 @@ sealed class UpdateCheckResult {
     data class Error(val message: String) : UpdateCheckResult()
 }
 
+private data class HttpResponse(val code: Int, val body: String?)
+
 object GitHubUpdateChecker {
 
-    private val api: GitHubReleasesApi by lazy {
-        val client = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .build()
-        val moshi = Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-        Retrofit.Builder()
-            .baseUrl("https://api.github.com/")
-            .client(client)
-            .addConverterFactory(MoshiConverterFactory.create(moshi))
-            .build()
-            .create(GitHubReleasesApi::class.java)
-    }
+    private const val REPO_PATH = "cryndal-software/cryndal-pdf"
+    private const val RELEASES_PAGE = "https://github.com/$REPO_PATH/releases"
 
     suspend fun checkForUpdates(): UpdateCheckResult = withContext(Dispatchers.IO) {
         val currentVersion = BuildConfig.VERSION_NAME
         try {
-            val release = api.getLatestRelease()
-            val latestTag = release.tagName.trim()
-            if (latestTag.isEmpty()) {
-                return@withContext UpdateCheckResult.UpToDate(currentVersion)
+            // 1. Check latest official release
+            val latestRes = getJson("https://api.github.com/repos/$REPO_PATH/releases/latest")
+            if (latestRes.code == 200 && !latestRes.body.isNullOrBlank()) {
+                return@withContext evaluateReleaseJson(JSONObject(latestRes.body), currentVersion)
             }
-            if (isNewerVersion(latestTag, currentVersion)) {
-                val apkAsset = release.assets.firstOrNull {
-                    it.name.endsWith(".apk", ignoreCase = true)
+
+            // 2. Fallback to all releases (handles pre-releases where /releases/latest returns 404)
+            if (latestRes.code == 404) {
+                val allReleases = getJson("https://api.github.com/repos/$REPO_PATH/releases?per_page=1")
+                if (allReleases.code == 200 && !allReleases.body.isNullOrBlank()) {
+                    val arr = JSONArray(allReleases.body)
+                    if (arr.length() > 0) {
+                        return@withContext evaluateReleaseJson(arr.getJSONObject(0), currentVersion)
+                    }
                 }
-                val releasePage = release.htmlUrl.ifBlank {
-                    "https://github.com/cryndal-software/cryndal-pdf/releases"
+
+                // 3. Fallback to git tags (e.g., v1.1, v1.2) when no formal release entry exists yet
+                val tagsRes = getJson("https://api.github.com/repos/$REPO_PATH/tags?per_page=1")
+                if (tagsRes.code == 200 && !tagsRes.body.isNullOrBlank()) {
+                    val tagsArr = JSONArray(tagsRes.body)
+                    if (tagsArr.length() > 0) {
+                        val tagName = tagsArr.getJSONObject(0).optString("name", "").trim()
+                        return@withContext if (tagName.isNotEmpty() && isNewerVersion(tagName, currentVersion)) {
+                            UpdateCheckResult.UpdateAvailable(
+                                currentVersion = currentVersion,
+                                latestVersion = tagName.removePrefix("v").removePrefix("V"),
+                                releaseNotes = "New tag $tagName found on GitHub.",
+                                downloadUrl = "$RELEASES_PAGE/tag/$tagName",
+                                releasePageUrl = "$RELEASES_PAGE/tag/$tagName"
+                            )
+                        } else {
+                            UpdateCheckResult.UpToDate(currentVersion)
+                        }
+                    }
                 }
-                val downloadUrl = apkAsset?.browserDownloadUrl?.ifBlank { releasePage } ?: releasePage
-                UpdateCheckResult.UpdateAvailable(
-                    currentVersion = currentVersion,
-                    latestVersion = latestTag.removePrefix("v").removePrefix("V"),
-                    releaseNotes = release.body?.trim().orEmpty(),
-                    downloadUrl = downloadUrl,
-                    releasePageUrl = releasePage
-                )
-            } else {
-                UpdateCheckResult.UpToDate(currentVersion)
+
+                return@withContext UpdateCheckResult.NoReleasesYet(currentVersion)
             }
-        } catch (e: HttpException) {
-            if (e.code() == 404) {
-                UpdateCheckResult.NoReleasesYet(currentVersion)
+
+            if (latestRes.code == 403 || latestRes.code == 429) {
+                UpdateCheckResult.Error("GitHub rate limit reached. Try again later.")
             } else {
-                UpdateCheckResult.Error("GitHub returned HTTP ${e.code()}.")
+                UpdateCheckResult.Error("Could not check updates (HTTP ${latestRes.code}).")
             }
         } catch (_: Exception) {
             UpdateCheckResult.Error("Unable to reach GitHub. Check your internet connection.")
+        }
+    }
+
+    private fun evaluateReleaseJson(release: JSONObject, currentVersion: String): UpdateCheckResult {
+        val latestTag = release.optString("tag_name", "").trim()
+        if (latestTag.isEmpty()) {
+            return UpdateCheckResult.UpToDate(currentVersion)
+        }
+        return if (isNewerVersion(latestTag, currentVersion)) {
+            val releasePage = release.optString("html_url", "").ifBlank { RELEASES_PAGE }
+            var apkDownloadUrl: String? = null
+            val assets = release.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name", "")
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        apkDownloadUrl = asset.optString("browser_download_url", "").ifBlank { null }
+                        break
+                    }
+                }
+            }
+            UpdateCheckResult.UpdateAvailable(
+                currentVersion = currentVersion,
+                latestVersion = latestTag.removePrefix("v").removePrefix("V"),
+                releaseNotes = release.optString("body", "").trim(),
+                downloadUrl = apkDownloadUrl ?: releasePage,
+                releasePageUrl = releasePage
+            )
+        } else {
+            UpdateCheckResult.UpToDate(currentVersion)
+        }
+    }
+
+    private fun getJson(urlString: String): HttpResponse {
+        val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "Cryndal-PDF-Android/${BuildConfig.VERSION_NAME}")
+            connectTimeout = 8000
+            readTimeout = 8000
+            instanceFollowRedirects = true
+        }
+        return try {
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }
+            HttpResponse(code, text)
+        } finally {
+            conn.disconnect()
         }
     }
 

@@ -165,7 +165,7 @@ fun AboutScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "by Cryndal • Cryndal Software",
+                                        text = "Cryndal Software",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White.copy(alpha = 0.85f)
                                     )
@@ -287,7 +287,7 @@ fun AboutScreen(
                             InfoLinkRow(
                                 icon = Icons.Rounded.Business,
                                 label = "Company",
-                                value = "Cryndal (Cryndal Software)",
+                                value = "Cryndal Software",
                                 clickable = false,
                                 onClick = {}
                             )
@@ -311,9 +311,9 @@ fun AboutScreen(
                             InfoLinkRow(
                                 icon = Icons.Rounded.Language,
                                 label = "Main Website",
-                                value = "cryndal.dev.pages",
+                                value = "cryndal.pages.dev",
                                 clickable = true,
-                                onClick = { openExternalUrl(context, "https://cryndal.dev.pages") }
+                                onClick = { openExternalUrl(context, "https://cryndal.pages.dev") }
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                             InfoLinkRow(
@@ -504,7 +504,7 @@ private fun UpdateCheckCard(
                             UpdateCheckResult.Idle -> "Installed: v${BuildConfig.VERSION_NAME}"
                             UpdateCheckResult.Checking -> "Checking GitHub for new releases…"
                             is UpdateCheckResult.UpToDate -> "You are on the latest version (v${result.currentVersion})"
-                            is UpdateCheckResult.NoReleasesYet -> "Installed: v${result.currentVersion} • No GitHub releases published yet"
+                            is UpdateCheckResult.NoReleasesYet -> "Up to date (v${result.currentVersion}) • No newer GitHub release yet"
                             is UpdateCheckResult.UpdateAvailable -> "New update available: v${result.latestVersion} (current v${result.currentVersion})"
                             is UpdateCheckResult.Error -> result.message
                         },

@@ -24,6 +24,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.media.ExifInterface
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.text.Layout
 import android.text.StaticLayout
@@ -346,11 +347,7 @@ object PdfEngine {
         val headingText = content.heading.trim()
         val bodyText = content.body
 
-        val bodyLayout = StaticLayout.Builder
-            .obtain(bodyText, 0, bodyText.length, bodyPaint, contentWidth)
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(10f, 1.18f)
-            .build()
+        val bodyLayout = buildStaticLayout(bodyText, bodyPaint, contentWidth, 10f, 1.18f)
 
         var currentLine = 0
         var pagesAdded = 0
@@ -366,11 +363,7 @@ object PdfEngine {
             var cursorY = marginTop.toFloat()
 
             if (pagesAdded == 0 && headingText.isNotEmpty()) {
-                val headingLayout = StaticLayout.Builder
-                    .obtain(headingText, 0, headingText.length, headingPaint, contentWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setLineSpacing(6f, 1.1f)
-                    .build()
+                val headingLayout = buildStaticLayout(headingText, headingPaint, contentWidth, 6f, 1.1f)
                 canvas.save()
                 canvas.translate(marginX.toFloat(), cursorY)
                 headingLayout.draw(canvas)
@@ -399,11 +392,7 @@ object PdfEngine {
                 val startOffset = bodyLayout.getLineStart(currentLine)
                 val endOffset = bodyLayout.getLineEnd(endLine - 1)
                 val slice = bodyText.substring(startOffset, endOffset)
-                val sliceLayout = StaticLayout.Builder
-                    .obtain(slice, 0, slice.length, bodyPaint, contentWidth)
-                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                    .setLineSpacing(10f, 1.18f)
-                    .build()
+                val sliceLayout = buildStaticLayout(slice, bodyPaint, contentWidth, 10f, 1.18f)
                 canvas.save()
                 canvas.translate(marginX.toFloat(), cursorY)
                 sliceLayout.draw(canvas)
@@ -615,15 +604,30 @@ object PdfEngine {
             val startX = (item.position.x * width).coerceIn(16f, width - 48f)
             val startY = (item.position.y * height).coerceIn(16f, height - 32f)
             val maxTextWidth = (width - startX - 24f).toInt().coerceAtLeast(120)
-            val layout = StaticLayout.Builder
-                .obtain(item.text, 0, item.text.length, textPaint, maxTextWidth)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(4f, 1.1f)
-                .build()
+            val layout = buildStaticLayout(item.text, textPaint, maxTextWidth, 4f, 1.1f)
             canvas.save()
             canvas.translate(startX, startY)
             layout.draw(canvas)
             canvas.restore()
+        }
+    }
+
+    private fun buildStaticLayout(
+        text: CharSequence,
+        paint: TextPaint,
+        width: Int,
+        spacingAdd: Float,
+        spacingMult: Float
+    ): StaticLayout {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            StaticLayout.Builder
+                .obtain(text, 0, text.length, paint, width)
+                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(spacingAdd, spacingMult)
+                .build()
+        } else {
+            @Suppress("DEPRECATION")
+            StaticLayout(text, paint, width, Layout.Alignment.ALIGN_NORMAL, spacingMult, spacingAdd, true)
         }
     }
 
