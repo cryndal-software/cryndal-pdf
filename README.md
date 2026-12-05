@@ -36,20 +36,6 @@ Cryndal PDF is designed to be simple, fast, and privacy-respecting. No account r
 
 Get the latest APK from the [Releases](https://github.com/cryndal-software/cryndal-pdf/releases) page.
 
-## Build
-
-This project uses Gradle with the Android Gradle Plugin.
-
-```bash
-./gradlew :app:assembleRelease
-```
-
-Signing is configured via environment variables:
-- `KEYSTORE_PATH` — Path to the release keystore
-- `STORE_PASSWORD` — Keystore password
-- `KEY_PASSWORD` — Key password
-- `KEY_ALIAS` — Key alias (default: `upload`)
-
 ## License
 
 MPL-2.0
