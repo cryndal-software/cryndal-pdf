@@ -19,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.data.CryndalDatabase
 import com.example.data.DocumentRepository
+import com.example.ui.about.AboutScreen
 import com.example.ui.library.LibraryScreen
 import com.example.ui.reader.PdfReaderEditorScreen
 import com.example.ui.scanner.ScannerScreen
@@ -32,6 +33,7 @@ object CryndalRoutes {
     const val SCANNER_PHOTOS = "scanner/photos"
     const val WRITER = "writer"
     const val READER_PATTERN = "reader/{docId}"
+    const val ABOUT = "about"
 
     fun reader(docId: Long): String = "reader/$docId"
 }
@@ -108,7 +110,16 @@ private fun CryndalApp(
                 },
                 onOpenDocument = { docId ->
                     navController.navigate(CryndalRoutes.reader(docId))
+                },
+                onOpenAbout = {
+                    navController.navigate(CryndalRoutes.ABOUT)
                 }
+            )
+        }
+
+        composable(CryndalRoutes.ABOUT) {
+            AboutScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

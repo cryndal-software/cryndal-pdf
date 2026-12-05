@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Download
@@ -102,6 +103,7 @@ fun LibraryScreen(
     onOpenScannerPhotos: () -> Unit,
     onOpenWriter: () -> Unit,
     onOpenDocument: (Long) -> Unit,
+    onOpenAbout: () -> Unit,
     viewModel: LibraryViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -166,7 +168,7 @@ fun LibraryScreen(
             ) {
                 // Studio Header
                 item {
-                    CryndalHeader(totalCount = state.totalCount)
+                    CryndalHeader(totalCount = state.totalCount, onOpenAbout = onOpenAbout)
                 }
 
                 // Quick-Action Bento Strip
@@ -359,7 +361,7 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun CryndalHeader(totalCount: Int) {
+private fun CryndalHeader(totalCount: Int, onOpenAbout: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -390,6 +392,9 @@ private fun CryndalHeader(totalCount: Int) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
+        }
+        IconButton(onClick = onOpenAbout) {
+            Icon(Icons.Rounded.Info, contentDescription = "About Cryndal PDF")
         }
     }
 }

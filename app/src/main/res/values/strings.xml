@@ -18,4 +18,23 @@
     <string name="camera_permission_body">Cryndal PDF needs camera access to capture paper documents and convert them into crisp PDF files.</string>
     <string name="grant_permission">Allow Camera</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
+
+    <!-- About -->
+    <string name="action_about">About</string>
+    <string name="about_title">About Cryndal PDF</string>
+    <string name="about_version">Version %s</string>
+    <string name="about_build">Build %d</string>
+    <string name="about_brand">Cryndal Software</string>
+    <string name="about_brand_desc">Better software for everyone. Cryndal PDF is a lightweight, privacy-friendly PDF scanner, reader, writer and annotator built for Android phones.</string>
+    <string name="about_features_header">Features</string>
+    <string name="about_feature_scan">Scan paper documents with your camera into crisp PDFs</string>
+    <string name="about_feature_reader">Read and edit PDFs smoothly on your phone</string>
+    <string name="about_feature_writer">Write brand new PDF documents</string>
+    <string name="about_feature_annotate">Annotate and sign PDF files directly</string>
+    <string name="about_feature_private">Privacy-first — works offline, no cloud upload</string>
+    <string name="about_update_available">A new update is available</string>
+    <string name="about_update_latest">You are on the latest version</string>
+    <string name="about_update_checking">Checking for updates…</string>
+    <string name="about_update_error">Could not check for updates</string>
+    <string name="about_update_button">View on GitHub</string>
 </resources>
