@@ -44,11 +44,11 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -435,7 +435,7 @@ private fun CryndalHeader(
             }
             IconButton(
                 onClick = onOpenAbout,
-                modifier = Modifier.testTag("library_about_button")
+                modifier = Modifier.testTag("library_settings_button")
             ) {
                 BadgedBox(
                     badge = {
@@ -445,8 +445,8 @@ private fun CryndalHeader(
                     }
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Info,
-                        contentDescription = "About Cryndal PDF & Updates",
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = "Settings & About Cryndal PDF",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

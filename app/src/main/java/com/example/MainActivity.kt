@@ -14,6 +14,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +34,9 @@ import com.example.ui.about.AboutScreen
 import com.example.ui.library.LibraryScreen
 import com.example.ui.reader.PdfReaderEditorScreen
 import com.example.ui.scanner.ScannerScreen
+import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.CryndalPdfTheme
+import com.example.ui.theme.ThemeViewModel
 import com.example.ui.writer.PdfWriterScreen
 import com.example.update.UpdateViewModel
 import kotlinx.coroutines.launch
@@ -59,10 +62,19 @@ class MainActivity : ComponentActivity() {
         handleIncomingPdfIntent(intent)
 
         setContent {
-            CryndalPdfTheme {
+            val themeViewModel: ThemeViewModel = viewModel()
+            val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
+            val useDarkTheme = when (themeMode) {
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+            CryndalPdfTheme(darkTheme = useDarkTheme) {
                 CryndalApp(
                     pendingOpenedDocId = pendingOpenedDocId,
-                    onConsumePendingDoc = { pendingOpenedDocId = null }
+                    onConsumePendingDoc = { pendingOpenedDocId = null },
+                    themeMode = themeMode,
+                    onSelectThemeMode = themeViewModel::setThemeMode
                 )
             }
         }
@@ -94,6 +106,8 @@ class MainActivity : ComponentActivity() {
 private fun CryndalApp(
     pendingOpenedDocId: Long?,
     onConsumePendingDoc: () -> Unit,
+    themeMode: AppThemeMode,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
     updateViewModel: UpdateViewModel = viewModel()
 ) {
     val navController = rememberNavController()
@@ -139,6 +153,8 @@ private fun CryndalApp(
         composable(CryndalRoutes.ABOUT) {
             AboutScreen(
                 updateViewModel = updateViewModel,
+                currentThemeMode = themeMode,
+                onSelectThemeMode = onSelectThemeMode,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
