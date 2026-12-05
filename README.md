@@ -21,19 +21,16 @@ Cryndal PDF is designed to be simple, fast, and privacy-respecting. No account r
 
 ## Screenshots
 
-স Caribbean App Store বা গিঠুব রিলিজ পেইজ থেকে অ্যাপটি ইনস্টল করতে পারেন।
+অ্যাপটি ইনস্টল করতে গিঠুব [Releases](https://github.com/cryndal-software/cryndal-pdf/releases) পেইজে যান।
 
-স্ক্রিনশটগুলো `screenshots/` ফোল্ডারে যোগ করুন:
+| স্ক্রিনশট | বর্ণনা |
+|----------|----------|
+| ![Home](screenshots/screenshot-1-home.png) | হোম স্ক্রিন — স্ক্যান, রাইটার, ওপেন PDF |
+| ![Write PDF](screenshots/screenshot-2-write.png) | রাইট PDF স্ক্রিন |
+| ![About](screenshots/screenshot-3-about.png) | সেটিংস ও অ্যাবাউট — ব্র্যান্ড ডিটেইলস |
+| ![About Dark](screenshots/screenshot-4-about-dark.png) | ডার্ক থিম অ্যাবাউট স্ক্রিন |
 
-- `screenshots/screenshot-1-home.png` — হোম স্ক্রিন (স্ক্যান, রাইটার, ওপেন PDF)
-- `screenshots/screenshot-2-write.png` — রাইট PDF স্ক্রিন
-- `screenshots/screenshot-3-about.png` — সেটিংস অ্যান্ড অ্যাবাউট (ব্র্যান্ড ডিটেইলস)
-
-```markdown
-![Home Screen](screenshots/screenshot-1-home.png)
-![Write PDF](screenshots/screenshot-2-write.png)
-![About Screen](screenshots/screenshot-3-about.png)
-```
+স্ক্রিনশটগুলো `screenshots/` ফোল্ডারে সংরক্ষিত।
 
 ## Download
 
