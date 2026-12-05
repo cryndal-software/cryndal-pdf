@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.updates.UpdateChecker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class AboutUiState(
@@ -17,13 +16,13 @@ data class AboutUiState(
 class AboutViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(AboutUiState())
-    val uiState: StateFlow<AboutUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<AboutUiState> = _uiState
 
     fun checkForUpdate() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isChecking = true) }
-            val info = UpdateChecker.checkForUpdate(application)
-            _uiState.update { it.copy(isChecking = false, updateInfo = info) }
+            _uiState.value = _uiState.value.copy(isChecking = true)
+            val info = UpdateChecker.checkForUpdate(getApplication())
+            _uiState.value = _uiState.value.copy(isChecking = false, updateInfo = info)
         }
     }
 }
