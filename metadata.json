@@ -1,0 +1,6 @@
+{
+  "name": "Cryndal PDF",
+  "description": "Scan documents with your camera, read PDFs smoothly, and write, sign, or annotate PDF files directly on your phone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

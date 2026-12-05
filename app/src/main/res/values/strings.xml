@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Cryndal PDF</string>
+    <string name="library_title">Cryndal PDF</string>
+    <string name="library_subtitle">Scan, read &amp; write documents</string>
+    <string name="action_scan_camera">Scan Doc</string>
+    <string name="action_write_pdf">Write PDF</string>
+    <string name="action_open_pdf">Open PDF</string>
+    <string name="action_import_photos">Photos to PDF</string>
+    <string name="search_documents_hint">Search your PDFs…</string>
+    <string name="empty_library_title">Your PDF workspace is ready</string>
+    <string name="empty_library_body">Scan paper documents with your camera, open any PDF from your phone, or write a brand new PDF document.</string>
+    <string name="filter_all">All</string>
+    <string name="filter_scanned">Scanned</string>
+    <string name="filter_written">Written</string>
+    <string name="filter_imported">Imported</string>
+    <string name="filter_favorites">Starred</string>
+    <string name="camera_permission_title">Camera access needed</string>
+    <string name="camera_permission_body">Cryndal PDF needs camera access to capture paper documents and convert them into crisp PDF files.</string>
+    <string name="grant_permission">Allow Camera</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+</resources>

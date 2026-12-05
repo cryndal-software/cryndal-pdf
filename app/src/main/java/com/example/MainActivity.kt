@@ -1,0 +1,166 @@
+package com.example
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.data.CryndalDatabase
+import com.example.data.DocumentRepository
+import com.example.ui.library.LibraryScreen
+import com.example.ui.reader.PdfReaderEditorScreen
+import com.example.ui.scanner.ScannerScreen
+import com.example.ui.theme.CryndalPdfTheme
+import com.example.ui.writer.PdfWriterScreen
+import kotlinx.coroutines.launch
+
+object CryndalRoutes {
+    const val LIBRARY = "library"
+    const val SCANNER_CAMERA = "scanner/camera"
+    const val SCANNER_PHOTOS = "scanner/photos"
+    const val WRITER = "writer"
+    const val READER_PATTERN = "reader/{docId}"
+
+    fun reader(docId: Long): String = "reader/$docId"
+}
+
+class MainActivity : ComponentActivity() {
+
+    private var pendingOpenedDocId by mutableStateOf<Long?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleIncomingPdfIntent(intent)
+
+        setContent {
+            CryndalPdfTheme {
+                CryndalApp(
+                    pendingOpenedDocId = pendingOpenedDocId,
+                    onConsumePendingDoc = { pendingOpenedDocId = null }
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingPdfIntent(intent)
+    }
+
+    private fun handleIncomingPdfIntent(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val uri: Uri = intent.data ?: return
+            lifecycleScope.launch {
+                val repo = DocumentRepository(
+                    applicationContext,
+                    CryndalDatabase.getInstance(applicationContext).documentDao()
+                )
+                val id = repo.importExternalPdf(uri)
+                if (id != null) {
+                    pendingOpenedDocId = id
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CryndalApp(
+    pendingOpenedDocId: Long?,
+    onConsumePendingDoc: () -> Unit
+) {
+    val navController = rememberNavController()
+
+    LaunchedEffect(pendingOpenedDocId) {
+        if (pendingOpenedDocId != null) {
+            navController.navigate(CryndalRoutes.reader(pendingOpenedDocId))
+            onConsumePendingDoc()
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = CryndalRoutes.LIBRARY
+    ) {
+        composable(CryndalRoutes.LIBRARY) {
+            LibraryScreen(
+                onOpenScannerCamera = {
+                    navController.navigate(CryndalRoutes.SCANNER_CAMERA)
+                },
+                onOpenScannerPhotos = {
+                    navController.navigate(CryndalRoutes.SCANNER_PHOTOS)
+                },
+                onOpenWriter = {
+                    navController.navigate(CryndalRoutes.WRITER)
+                },
+                onOpenDocument = { docId ->
+                    navController.navigate(CryndalRoutes.reader(docId))
+                }
+            )
+        }
+
+        composable(CryndalRoutes.SCANNER_CAMERA) {
+            ScannerScreen(
+                startWithPhotoPicker = false,
+                onNavigateBack = { navController.popBackStack() },
+                onPdfCreated = { docId ->
+                    navController.navigate(CryndalRoutes.reader(docId)) {
+                        popUpTo(CryndalRoutes.LIBRARY)
+                    }
+                }
+            )
+        }
+
+        composable(CryndalRoutes.SCANNER_PHOTOS) {
+            ScannerScreen(
+                startWithPhotoPicker = true,
+                onNavigateBack = { navController.popBackStack() },
+                onPdfCreated = { docId ->
+                    navController.navigate(CryndalRoutes.reader(docId)) {
+                        popUpTo(CryndalRoutes.LIBRARY)
+                    }
+                }
+            )
+        }
+
+        composable(CryndalRoutes.WRITER) {
+            PdfWriterScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onPdfCreated = { docId ->
+                    navController.navigate(CryndalRoutes.reader(docId)) {
+                        popUpTo(CryndalRoutes.LIBRARY)
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = CryndalRoutes.READER_PATTERN,
+            arguments = listOf(navArgument("docId") { type = NavType.LongType })
+        ) { backStackEntry ->
+            val docId = backStackEntry.arguments?.getLong("docId") ?: -1L
+            PdfReaderEditorScreen(
+                documentId = docId,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenDocument = { newDocId ->
+                    navController.navigate(CryndalRoutes.reader(newDocId)) {
+                        popUpTo(CryndalRoutes.LIBRARY)
+                    }
+                }
+            )
+        }
+    }
+}
