@@ -2,13 +2,12 @@ package com.example.ui.about
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,7 +65,7 @@ fun AboutScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = androidx.compose.material.icons.Icons.Default.Info,
                             contentDescription = null
                         )
                     }
@@ -124,7 +122,7 @@ fun AboutScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(
+                border = androidx.compose.foundation.border(
                     1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier
@@ -160,7 +158,7 @@ fun AboutScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(
+                border = androidx.compose.foundation.border(
                     1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier
@@ -191,11 +189,10 @@ fun AboutScreen(
                             modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(18.dp)
+                            Text(
+                                text = "\u2022",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -216,7 +213,7 @@ fun AboutScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
                 shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(
+                border = androidx.compose.foundation.border(
                     1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                 ),
                 modifier = Modifier
@@ -256,11 +253,10 @@ fun AboutScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = "\u26A0",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
@@ -274,11 +270,10 @@ fun AboutScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Update,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.tertiary,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = "\u21E7",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.tertiary
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
@@ -309,11 +304,10 @@ fun AboutScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.CheckCircle,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = "\u2713",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
@@ -338,12 +332,6 @@ fun AboutScreen(
                         Button(
                             onClick = { viewModel.checkForUpdate() }
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
                             Text("Check for updates")
                         }
                     }
@@ -367,12 +355,6 @@ fun AboutScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text("Open on GitHub")
                 }
             }
