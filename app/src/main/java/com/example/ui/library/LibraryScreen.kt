@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 Cryndal Software
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
 package com.example.ui.library
 
 import android.content.Intent
@@ -30,13 +38,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
@@ -44,7 +52,10 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -92,6 +103,9 @@ import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.DocumentEntity
 import com.example.data.DocumentSourceType
+import com.example.ui.about.openExternalUrl
+import com.example.update.UpdateCheckResult
+import com.example.update.UpdateUiState
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -99,11 +113,13 @@ import java.util.Locale
 
 @Composable
 fun LibraryScreen(
+    updateUiState: UpdateUiState,
+    onDismissUpdateBanner: () -> Unit,
+    onOpenAbout: () -> Unit,
     onOpenScannerCamera: () -> Unit,
     onOpenScannerPhotos: () -> Unit,
     onOpenWriter: () -> Unit,
     onOpenDocument: (Long) -> Unit,
-    onOpenAbout: () -> Unit,
     viewModel: LibraryViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -168,7 +184,23 @@ fun LibraryScreen(
             ) {
                 // Studio Header
                 item {
-                    CryndalHeader(totalCount = state.totalCount, onOpenAbout = onOpenAbout)
+                    CryndalHeader(
+                        totalCount = state.totalCount,
+                        hasUpdateAvailable = updateUiState.result is UpdateCheckResult.UpdateAvailable,
+                        onOpenAbout = onOpenAbout
+                    )
+                }
+
+                // Automatic Background Update Banner
+                val updateAvailable = updateUiState.result as? UpdateCheckResult.UpdateAvailable
+                if (updateAvailable != null && !updateUiState.bannerDismissed) {
+                    item {
+                        UpdateAvailableBanner(
+                            update = updateAvailable,
+                            onDownload = { openExternalUrl(context, updateAvailable.downloadUrl) },
+                            onDismiss = onDismissUpdateBanner
+                        )
+                    }
                 }
 
                 // Quick-Action Bento Strip
@@ -361,7 +393,11 @@ fun LibraryScreen(
 }
 
 @Composable
-private fun CryndalHeader(totalCount: Int, onOpenAbout: () -> Unit) {
+private fun CryndalHeader(
+    totalCount: Int,
+    hasUpdateAvailable: Boolean,
+    onOpenAbout: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -370,7 +406,7 @@ private fun CryndalHeader(totalCount: Int, onOpenAbout: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.library_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -382,19 +418,90 @@ private fun CryndalHeader(totalCount: Int, onOpenAbout: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(
-                text = "$totalCount PDFs",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            )
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = "$totalCount PDFs",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+            IconButton(
+                onClick = onOpenAbout,
+                modifier = Modifier.testTag("library_about_button")
+            ) {
+                BadgedBox(
+                    badge = {
+                        if (hasUpdateAvailable) {
+                            Badge(containerColor = MaterialTheme.colorScheme.secondary)
+                        }
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Info,
+                        contentDescription = "About Cryndal PDF & Updates",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
         }
-        IconButton(onClick = onOpenAbout) {
-            Icon(Icons.Rounded.Info, contentDescription = "About Cryndal PDF")
+    }
+}
+
+@Composable
+private fun UpdateAvailableBanner(
+    update: UpdateCheckResult.UpdateAvailable,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.SystemUpdate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Update v${update.latestVersion} available",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Tap to download latest GitHub release",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                )
+            }
+            TextButton(onClick = onDownload) {
+                Text("Get", fontWeight = FontWeight.Bold)
+            }
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss update notice",
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

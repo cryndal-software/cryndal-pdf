@@ -1,3 +1,11 @@
+/*
+ * Copyright (c) 2026 Cryndal Software
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
 package com.example
 
 import android.content.Intent
@@ -11,7 +19,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,6 +35,7 @@ import com.example.ui.reader.PdfReaderEditorScreen
 import com.example.ui.scanner.ScannerScreen
 import com.example.ui.theme.CryndalPdfTheme
 import com.example.ui.writer.PdfWriterScreen
+import com.example.update.UpdateViewModel
 import kotlinx.coroutines.launch
 
 object CryndalRoutes {
@@ -32,8 +43,8 @@ object CryndalRoutes {
     const val SCANNER_CAMERA = "scanner/camera"
     const val SCANNER_PHOTOS = "scanner/photos"
     const val WRITER = "writer"
-    const val READER_PATTERN = "reader/{docId}"
     const val ABOUT = "about"
+    const val READER_PATTERN = "reader/{docId}"
 
     fun reader(docId: Long): String = "reader/$docId"
 }
@@ -82,9 +93,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun CryndalApp(
     pendingOpenedDocId: Long?,
-    onConsumePendingDoc: () -> Unit
+    onConsumePendingDoc: () -> Unit,
+    updateViewModel: UpdateViewModel = viewModel()
 ) {
     val navController = rememberNavController()
+    val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        updateViewModel.runStartupBackgroundCheck()
+    }
 
     LaunchedEffect(pendingOpenedDocId) {
         if (pendingOpenedDocId != null) {
@@ -99,6 +116,11 @@ private fun CryndalApp(
     ) {
         composable(CryndalRoutes.LIBRARY) {
             LibraryScreen(
+                updateUiState = updateState,
+                onDismissUpdateBanner = updateViewModel::dismissUpdateBanner,
+                onOpenAbout = {
+                    navController.navigate(CryndalRoutes.ABOUT)
+                },
                 onOpenScannerCamera = {
                     navController.navigate(CryndalRoutes.SCANNER_CAMERA)
                 },
@@ -110,15 +132,13 @@ private fun CryndalApp(
                 },
                 onOpenDocument = { docId ->
                     navController.navigate(CryndalRoutes.reader(docId))
-                },
-                onOpenAbout = {
-                    navController.navigate(CryndalRoutes.ABOUT)
                 }
             )
         }
 
         composable(CryndalRoutes.ABOUT) {
             AboutScreen(
+                updateViewModel = updateViewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
