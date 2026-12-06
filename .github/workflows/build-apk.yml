@@ -30,15 +30,15 @@ jobs:
       - name: Create throwaway signing keystore
         run: |
           keytool -genkeypair -v \
-            -keystore ci-signing.jks \
-            -alias ci \
-            -keyalg RSA -keysize 2048 -validity 1 \
-            -storepass cibuild -keypass cibuild \
+            -keystore debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 30 \
+            -storepass android -keypass android \
             -dname "CN=CI Build, O=Cryndal Software, C=BD"
-          echo "KEYSTORE_PATH=$PWD/ci-signing.jks" >> $GITHUB_ENV
-          echo "STORE_PASSWORD=cibuild" >> $GITHUB_ENV
-          echo "KEY_ALIAS=ci" >> $GITHUB_ENV
-          echo "KEY_PASSWORD=cibuild" >> $GITHUB_ENV
+          echo "KEYSTORE_PATH=$PWD/debug.keystore" >> $GITHUB_ENV
+          echo "STORE_PASSWORD=android" >> $GITHUB_ENV
+          echo "KEY_ALIAS=androiddebugkey" >> $GITHUB_ENV
+          echo "KEY_PASSWORD=android" >> $GITHUB_ENV
 
       - name: Build debug and release APKs
         run: |
