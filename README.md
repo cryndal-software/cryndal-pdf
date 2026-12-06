@@ -4,6 +4,8 @@ Scan documents with your camera, read PDFs smoothly, and write, sign, or annotat
 
 A lightweight, privacy-friendly PDF app for Android built by **Cryndal Software**.
 
+**All Cryndal apps, in one place: [cryndal.pages.dev](https://cryndal.pages.dev/)**
+
 ## Features
 
 - **Scan** — Convert paper documents into crisp PDFs using your camera
