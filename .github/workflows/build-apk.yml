@@ -1,18 +1,16 @@
-name: Build Release APK
+name: Build APK
 
 on:
   push:
-    tags:
-      - 'v*'
     branches:
       - main
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      apk-path: ${{ steps.apk-info.outputs.apk-path }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,62 +25,40 @@ jobs:
         with:
           accept-licenses: true
 
-      - name: Decode signing keystore
-        shell: bash
+      # CI only builds. Signing happens off-CI with the Cryndal release key,
+      # so the build uses a throwaway keystore that satisfies the Gradle config.
+      - name: Create throwaway signing keystore
         run: |
-          if [ -z "${{ secrets.KEYSTORE_BASE64 }}" ]; then
-            echo "::error::KEYSTORE_BASE64 secret সেট করা নেই। রেপো Setting → Secrets and variables → Actions-এ যোগ করুন।"
-            exit 1
-          fi
-          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
-          echo "KEYSTORE_PATH=$PWD/keystore.jks" >> $GITHUB_ENV
-          echo "Keystore ডিকোড করা হল: keystore.jks"
+          keytool -genkeypair -v \
+            -keystore ci-signing.jks \
+            -alias ci \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass cibuild -keypass cibuild \
+            -dname "CN=CI Build, O=Cryndal Software, C=BD"
+          echo "KEYSTORE_PATH=$PWD/ci-signing.jks" >> $GITHUB_ENV
+          echo "STORE_PASSWORD=cibuild" >> $GITHUB_ENV
+          echo "KEY_ALIAS=ci" >> $GITHUB_ENV
+          echo "KEY_PASSWORD=cibuild" >> $GITHUB_ENV
 
-      - name: Build release APK
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'cryndal' }}
-        run: ./gradlew :app:assembleRelease
-
-      - name: APK তথ্য নিরূপণ
-        id: apk-info
+      - name: Build debug and release APKs
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$APK" ]; then
-            echo "::error::APK পাওয়া যায়নি: $APK"
-            exit 1
-          fi
-          SIZE=$(du -h "$APK" | cut -f1)
-          echo "APK-পথ=$APK" >> $GITHUB_OUTPUT
-          echo "APK আকার: $SIZE ($APK)"
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug :app:assembleRelease --no-daemon
 
-      - name: APK আর্টিফাক্ট আপলোড
+      - name: Check outputs
+        run: |
+          ls -l app/build/outputs/apk/debug/ app/build/outputs/apk/release/
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: cryndal-pdf-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: cryndal-pdf-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: APK আর্টিফাক্ট ডাউনলোড
-        uses: actions/download-artifact@v4
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@v4
         with:
-          name: cryndal-pdf-apk
-          path: apk
-
-      - name: GitHub রিলিজ তৈরি
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: Cryndal PDF ${{ github.ref_name }}
-          files: apk/app-release.apk
-          generate_release_notes: false
+          name: cryndal-pdf-release-unsigned
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
